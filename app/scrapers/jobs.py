@@ -66,7 +66,7 @@ def himalayas(max_pages: int = 30) -> list[Item]:
             # "Albania, …, Kenya, … (+49 more)" must still read as open to Kenya.
             regions = sorted(regions, key=lambda r: not in_kenya(r))
             items.append(Item(
-                id=f"himalayas:{j.get('guid') or j['applicationLink']}", kind="job", source="Himalayas",
+                id=f"himalayas:{j.get('guid') or j['applicationLink']}", source="Himalayas",
                 title=j["title"], org=j.get("companyName") or "",
                 url=j.get("applicationLink") or j.get("guid") or "",
                 location=", ".join(regions[:3]) + (f" +{len(regions) - 3} more" if len(regions) > 3 else "") or "Worldwide",
@@ -90,7 +90,7 @@ def jobicy() -> list[Item]:
             seen.add(j["id"])
             cur = {"USD": "$", "EUR": "€", "GBP": "£"}.get(j.get("salaryCurrency"), "")
             items.append(Item(
-                id=f"jobicy:{j['id']}", kind="job", source="Jobicy",
+                id=f"jobicy:{j['id']}", source="Jobicy",
                 title=html.unescape(j["jobTitle"]), org=j.get("companyName") or "", url=j["url"],
                 location=j.get("jobGeo") or "Worldwide", remote=True,
                 posted_at=parse_date(j.get("pubDate")),
@@ -110,7 +110,7 @@ def arbeitnow(pages: int = 3) -> list[Item]:
             if not is_tech(j["title"], *tags):
                 continue
             items.append(Item(
-                id=f"arbeitnow:{j['slug']}", kind="job", source="Arbeitnow",
+                id=f"arbeitnow:{j['slug']}", source="Arbeitnow",
                 title=j["title"], org=j.get("company_name") or "", url=j["url"],
                 location=j.get("location") or "", remote=bool(j.get("remote")),
                 posted_at=parse_date(j.get("created_at")), tags=tags[:3],
@@ -150,7 +150,7 @@ def hn_who_is_hiring() -> list[Item]:
         loc = next((p for p in parts[1:] if p is not role and re.search(
             r"remote|onsite|on-site|hybrid|,|\b[A-Z]{2}\b|london|berlin|york|francisco|nyc|sf\b", p, re.I)), "")
         items.append(Item(
-            id=f"hnhiring:{c['objectID']}", kind="job", source="HN Who is hiring",
+            id=f"hnhiring:{c['objectID']}", source="HN Who is hiring",
             title=role[:140], org=parts[0][:80],
             url=f"https://news.ycombinator.com/item?id={c['objectID']}",
             location=loc[:100], remote=bool(re.search(r"remote", first, re.I)),
@@ -179,7 +179,7 @@ def yc_jobs() -> list[Item]:
                 continue
             loc = j.get("location") or ""
             items.append(Item(
-                id=f"yc:{j['id']}", kind="job", source="YC Startups",
+                id=f"yc:{j['id']}", source="YC Startups",
                 title=j["title"],
                 org=f"{j.get('companyName', '')} ({j['companyBatchName']})" if j.get("companyBatchName") else j.get("companyName", ""),
                 url=f"https://www.ycombinator.com{j['url']}",
@@ -218,7 +218,7 @@ def wwr() -> list[Item]:
                 continue
             item_id = f"wwr:{link.rstrip('/').rsplit('/', 1)[-1]}"
             items.setdefault(item_id, Item(
-                id=item_id, kind="job", source="We Work Remotely", title=title, org=org, url=link,
+                id=item_id, source="We Work Remotely", title=title, org=org, url=link,
                 location=_text(d.get("region")) or "Remote", remote=True,
                 posted_at=parse_date(d.get("pubdate")), tags=cats[:3],
             ))

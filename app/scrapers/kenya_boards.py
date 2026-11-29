@@ -100,7 +100,7 @@ def myjobmag(pages: int = 3) -> list[Item]:
             date_node = row.css("#job-date")
             city = " ".join(row.css("#job-date a::text").getall()).strip()
             items.append(Item(
-                id=f"myjobmag:Kenya:{href.rstrip('/').rsplit('/', 1)[-1]}", kind="job",
+                id=f"myjobmag:Kenya:{href.rstrip('/').rsplit('/', 1)[-1]}",
                 source="MyJobMag", title=title, org=org, url=MYJOBMAG + href,
                 location=", ".join(p for p in [city, "Kenya"] if p),
                 posted_at=_myjobmag_date(date_node[0].get_all_text(strip=True) if date_node else ""),
@@ -132,7 +132,7 @@ def brightermonday(pages: int = 2) -> list[Item]:
                 continue
             href = link.attrib.get("href", "")
             items.append(Item(
-                id=f"brightermonday:{href.rstrip('/').rsplit('/', 1)[-1]}", kind="job",
+                id=f"brightermonday:{href.rstrip('/').rsplit('/', 1)[-1]}",
                 source="BrighterMonday", title=title, org=org,
                 url=href if href.startswith("http") else BRIGHTERMONDAY + href,
                 location=place if "kenya" in place.lower() else ", ".join(p for p in [place, "Kenya"] if p),
@@ -186,7 +186,7 @@ def jobwebkenya(max_pages: int = 30) -> list[Item]:
         if not is_tech(role) or not d.get("link"):
             continue
         items.append(Item(
-            id=f"jobwebkenya:{d['link'].rstrip('/').rsplit('/', 1)[-1]}", kind="job",
+            id=f"jobwebkenya:{d['link'].rstrip('/').rsplit('/', 1)[-1]}",
             source="Jobweb Kenya", title=role, org=org, url=d["link"],
             location=_with_kenya(town), posted_at=parse_date(d.get("pubdate")),
         ))
@@ -205,7 +205,7 @@ def summit_recruitment(max_pages: int = 5) -> list[Item]:
         if not is_tech(role) or not d.get("link"):
             continue
         items.append(Item(
-            id=f"summit:{d['link'].rstrip('/').rsplit('/', 1)[-1]}", kind="job",
+            id=f"summit:{d['link'].rstrip('/').rsplit('/', 1)[-1]}",
             source="Summit Recruitment", title=role, org="Summit Recruitment & Search (for a client)",
             url=d["link"], location=place if in_kenya(place) else _with_kenya(place),
             posted_at=parse_date(d.get("pubdate")),
@@ -222,7 +222,7 @@ def ngo_jobs_africa(max_pages: int = 5) -> list[Item]:
             continue
         town = next((t for t in ("Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret") if t.lower() in f"{title} {text}".lower()), "")
         items.append(Item(
-            id=f"ngojobsafrica:{d['link'].rstrip('/').rsplit('/', 1)[-1]}", kind="job",
+            id=f"ngojobsafrica:{d['link'].rstrip('/').rsplit('/', 1)[-1]}",
             source="NGO Jobs in Africa", title=title, url=d["link"],
             location=_with_kenya(town), posted_at=parse_date(d.get("pubdate")),
         ))
@@ -240,7 +240,7 @@ def opportunities_for_africans(max_pages: int = 5) -> list[Item]:
         if not is_tech(title) or not d.get("link"):
             continue
         items.append(Item(
-            id=f"ofa:{d['link'].rstrip('/').rsplit('/', 1)[-1]}", kind="job",
+            id=f"ofa:{d['link'].rstrip('/').rsplit('/', 1)[-1]}",
             source="Opportunities For Africans", title=title, url=d["link"], location="Kenya",
             posted_at=parse_date(d.get("pubdate")), type_hint="internship" if "Internships" in cats else "",
         ))
@@ -274,7 +274,7 @@ def corporate_staffing(max_pages: int = 6) -> list[Item]:
             tags = " ".join(art.attrib.get("class", "").split())
             town = (re.search(r"tag-jobs-in-([a-z]+)", tags) or [None, ""])[1].title()
             items.append(Item(
-                id=f"corporatestaffing:{href.rstrip('/').rsplit('/', 1)[-1]}", kind="job",
+                id=f"corporatestaffing:{href.rstrip('/').rsplit('/', 1)[-1]}",
                 source="Corporate Staffing", title=title, org=org or "Corporate Staffing Services (for a client)",
                 url=href, location=_with_kenya(town), salary=f"KES {salary}" if salary else "",
                 posted_at=parse_date(art.css("time.published")[0].attrib.get("datetime")),
@@ -325,7 +325,7 @@ def pigiame(max_pages: int = 10) -> list[Item]:
             # "2026-11-28 01:52:22" is Nairobi time (UTC+3).
             when = parse_date((j.get("datePosted") or "").replace(" ", "T") + "+03:00") if j.get("datePosted") else None
             items.append(Item(
-                id=f"pigiame:{url.rstrip('/').rsplit('-', 1)[-1]}", kind="job", source="PigiaMe",
+                id=f"pigiame:{url.rstrip('/').rsplit('-', 1)[-1]}", source="PigiaMe",
                 title=title, org=((j.get("hiringOrganization") or {}).get("name") or "").strip(),
                 url=url, location="Kenya", posted_at=when, type_hint=j.get("employmentType") or "",
             ))
@@ -356,7 +356,7 @@ def jobrapido() -> list[Item]:
             if a.get("isSponsored") or not a.get("advertId") or not is_tech(a.get("title") or ""):
                 continue
             items.setdefault(a["advertId"], Item(
-                id=f"jobrapido:{a['advertId']}", kind="job", source="Jobrapido",
+                id=f"jobrapido:{a['advertId']}", source="Jobrapido",
                 title=_text(a["title"]), org=_text(a.get("company")),
                 url=a.get("openAdvertUrl") or "", location=_with_kenya(a.get("location") or ""),
                 posted_at=_myjobmag_date(a.get("date") or ""),

@@ -100,16 +100,15 @@ def classify_stored() -> None:
             return "kenya" not in i.location.lower()  # boards used to cover other countries too
         return False
 
-    drop = [i.id for i in items if removed(i) or (i.kind == "job" and not is_tech(i.title))]
+    drop = [i.id for i in items if removed(i) or not is_tech(i.title)]
     keep = [i for i in items if i.id not in set(drop)]
     for item in keep:
         if not item.level and not item.category:
             classify(item)  # saved before categories existed
         elif not item.work_mode:
             item.work_mode = work_mode(item)  # saved before work modes existed
-            item.remote = item.work_mode in ("Remote", "Online")
-        if item.kind == "job":
-            item.category = job_field(item)  # from the title alone, so always redo it
+            item.remote = item.work_mode == "Remote"
+        item.category = job_field(item)  # from the title alone, so always redo it
         set_kenya(item)  # cheap and depends only on location and work mode, so always redo it
     db.delete(drop)
     db.upsert(keep)

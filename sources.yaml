@@ -30,8 +30,6 @@ builtin:
   jobrapido:      { enabled: true }  # Jobrapido Kenya, searches for tech roles
   ngo_jobs_africa: { enabled: true } # NGO Jobs in Africa, Kenya posts
   opportunities_for_africans: { enabled: true }  # internships & graduate programmes tagged Kenya
-  # --- events ---
-  dev_events:   { enabled: true }   # dev.events: conferences, meetups, hackathons
 
 # Companies whose own career boards are checked, by the platform they use.
 # The key is the company's board name in that platform's URL, e.g.

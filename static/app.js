@@ -9,20 +9,19 @@ const store = {
 const LEVELS = ["Internship", "Junior", "Mid", "Senior", "Lead / Staff", "Manager", "Unspecified"];
 const JOB_FIELDS = ["Full-stack", "Frontend", "Backend", "Mobile", "Data & AI", "DevOps & Cloud",
   "IT & Support", "Security", "QA & Testing", "Design & Product", "Software Engineering", "Other tech"];
-const EVENT_TYPES = ["Conference", "Hackathon", "Workshop", "Meetup", "Webinar", "Other"];
 const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Unspecified"];
-const WORK_MODES = { job: ["Remote", "Hybrid", "On-site"], event: ["Online", "In person"], kenya: ["Remote", "Hybrid", "On-site"] };
+const WORK_MODES = ["Remote", "Hybrid", "On-site"];
 // Kenya tab chips -> the listing's `kenya` value.
 const KENYA_SCOPES = { "In Kenya": "in", "Remote, open to Kenya": "remote" };
 
 const state = {
   items: [],
-  kind: ["job", "event", "kenya"].includes(store.get("kind", "job")) ? store.get("kind", "job") : "job",
+  tab: store.get("tab", "jobs") === "kenya" ? "kenya" : "jobs",  // "jobs" or "kenya"
   hours: store.get("window", 24),   // 24 = posted 0–24 h ago, 48 = 24–48 h ago, 72 = 48–72 h ago (Kenya only)
   source: "",
-  level: store.get("level", ""),        // jobs tab only
-  jobType: store.get("jobType", ""),    // jobs tab only
-  category: "",                         // job field or event type; cleared when switching tabs
+  level: store.get("level", ""),
+  jobType: store.get("jobType", ""),
+  category: "",                         // job field; cleared when switching tabs
   workMode: "",                         // cleared when switching tabs
   kenyaScope: store.get("kenyaScope", ""),  // Kenya tab: a KENYA_SCOPES label, or "" for both
   query: "",
@@ -34,7 +33,7 @@ const els = {
   results: $("#results"), status: $("#statusLine"), refresh: $("#refreshBtn"),
   source: $("#sourceFilter"), search: $("#search"), levels: $("#levelChips"),
   kenyaRow: $("#kenyaRow"), kenyaScopes: $("#kenyaChips"),
-  workModes: $("#workModeChips"), category: $("#categoryFilter"), jobType: $("#typeFilter"),
+  workModes: $("#workModeChips"), fields: $("#fieldChips"), jobType: $("#typeFilter"),
 };
 
 // ---------- helpers ----------
@@ -44,10 +43,6 @@ function ago(iso) {
   const mins = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
   if (mins < 60) return `${mins} min ago`;
   return `${Math.floor(mins / 60)} h ago`;
-}
-
-function when(iso) {
-  return new Date(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 function esc(s) {
@@ -67,35 +62,34 @@ function countBy(list, key) {
 // ---------- filtering ----------
 // The windows don't overlap: "Last 24 h" is 0–24 h old, "2 days" is 24–48 h old and,
 // on the Kenya tab only, "3 days" is 48–72 h old. Other tabs stop at 2 days.
-function windowBounds(kind = state.kind) {
+function windowBounds(tab = state.tab) {
   const now = Date.now();
-  const hours = state.hours === 72 && kind !== "kenya" ? 48 : state.hours;
+  const hours = state.hours === 72 && tab !== "kenya" ? 48 : state.hours;
   return hours === 24 ? [now - 24 * H, Infinity] : [now - hours * H, now - (hours - 24) * H];
 }
 
-// Which listings belong on a tab. The Kenya tab holds jobs located in Kenya or
-// remote and open to Kenya; its events are listed separately (kenyaEvents).
-function onTab(it, kind) {
-  return kind === "kenya" ? it.kind === "job" && !!it.kenya : it.kind === kind;
+// Which jobs belong on a tab. The Kenya tab holds jobs located in Kenya or
+// remote and open to Kenya.
+function onTab(it, tab) {
+  return tab === "kenya" ? !!it.kenya : true;
 }
 
-// `kind` defaults to the open tab; `ignore` skips one filter (used to count that filter's options).
-function filtered(kind = state.kind, ignore = "") {
-  const [from, to] = windowBounds(kind);
+// `tab` defaults to the open tab; `ignore` skips one filter (used to count that filter's options).
+function filtered(tab = state.tab, ignore = "") {
+  const [from, to] = windowBounds(tab);
   const q = state.query.trim().toLowerCase();
-  const isOpenTab = kind === state.kind;  // tab-specific filters only apply to the open tab's counts
-  const jobs = kind !== "event";
-  const level = jobs && ignore !== "level" ? state.level : "";
-  const jobType = jobs && ignore !== "jobType" ? state.jobType : "";
+  const isOpenTab = tab === state.tab;  // tab-specific filters only apply to the open tab's counts
+  const level = ignore !== "level" ? state.level : "";
+  const jobType = ignore !== "jobType" ? state.jobType : "";
   const category = isOpenTab && ignore !== "category" ? state.category : "";
   const workMode = isOpenTab && ignore !== "workMode" ? state.workMode : "";
-  const kenyaScope = kind === "kenya" && ignore !== "kenyaScope" ? KENYA_SCOPES[state.kenyaScope] : "";
+  const kenyaScope = tab === "kenya" && ignore !== "kenyaScope" ? KENYA_SCOPES[state.kenyaScope] : "";
   const seen = new Set();
   const out = [];
   for (const it of state.items) {
     const posted = new Date(it.posted_at).getTime();
     if (posted < from || posted >= to) continue;   // strict: outside the selected window -> gone
-    if (!onTab(it, kind)) continue;
+    if (!onTab(it, tab)) continue;
     if (kenyaScope && it.kenya !== kenyaScope) continue;
     if (level && it.level !== level) continue;
     if (jobType && it.job_type !== jobType) continue;
@@ -112,48 +106,50 @@ function filtered(kind = state.kind, ignore = "") {
   return out; // the API already sorts newest first
 }
 
-// Events in Kenya for the Kenya tab, in the selected window.
-function kenyaEvents() {
-  const [from, to] = windowBounds("kenya");
-  return state.items.filter((it) => {
-    const posted = new Date(it.posted_at).getTime();
-    return it.kind === "event" && it.kenya === "in" && posted >= from && posted < to;
-  });
+// ---------- rendering ----------
+// A coloured square with the company's initials, standing in for a logo.
+const AVATAR_COLORS = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#16a34a", "#0891b2", "#4f46e5", "#ca8a04", "#0f766e", "#dc2626"];
+function avatar(name) {
+  const clean = String(name || "?").replace(/\(.*?\)/g, "").trim() || "?";
+  const words = clean.split(/[\s\-–&.,]+/).filter((w) => /[A-Za-z0-9]/.test(w));
+  const initials = (words.length > 1 ? words[0][0] + words[1][0] : clean.slice(0, 2)).toUpperCase();
+  let h = 0;
+  for (const c of clean.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `<span class="avatar" style="background:${AVATAR_COLORS[h % AVATAR_COLORS.length]}" aria-hidden="true">${esc(initials)}</span>`;
 }
 
-// ---------- rendering ----------
 function card(it) {
   const age = Date.now() - new Date(it.posted_at);
   // Where the work happens, by work mode.
   const loc = esc(it.location || "");
-  const place = {
-    Remote: it.remote_from === "Worldwide" ? "🌍 Remote · worldwide" : `🌍 Remote · from ${esc(it.remote_from || "anywhere")}`,
+  const place = it.kenya === "in" && it.work_mode !== "Remote" ? `🇰🇪 ${it.work_mode === "Hybrid" ? "Hybrid · " : ""}${loc || "Kenya"}` : {
+    Remote: it.remote_from === "Worldwide" ? "🌍 Remote · worldwide" : `🌍 Remote · ${esc(it.remote_from || "anywhere")}`,
     Hybrid: `🏢 Hybrid${loc ? " · " + loc : ""}`,
-    "On-site": `📍 On-site · ${loc}`,
-    Online: "💻 Online",
-    "In person": `📍 ${loc || "In person"}`,
+    "On-site": `📍 ${loc || "On-site"}`,
   }[it.work_mode] || (loc ? `📍 ${loc}` : "");
-  const tags = (it.tags || []).filter(Boolean).slice(0, 3).map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+  const facts = [
+    it.org ? `<span>${esc(it.org)}</span>` : "",
+    it.job_type && it.job_type !== "Unspecified" ? `<span>${esc(it.job_type)}</span>` : "",
+    it.category ? `<span>${esc(it.category)}</span>` : "",
+    it.salary ? `<span class="salary">${esc(it.salary)}</span>` : "",
+  ].join("");
   const pills = [
     it.level && it.level !== "Unspecified" ? `<span class="pill level">${esc(it.level)}</span>` : "",
-    it.category ? `<span class="pill cat">${esc(it.category)}</span>` : "",
-    it.job_type && it.job_type !== "Unspecified" ? `<span class="pill cat">${esc(it.job_type)}</span>` : "",
+    place ? `<span class="pill place">${place}</span>` : "",
+    ...(it.tags || []).filter(Boolean).slice(0, 2).map((t) => `<span class="pill">${esc(t)}</span>`),
   ].join("");
   return `
-    <li class="card ${it.kind}">
-      <div class="card-top">
+    <li class="card">
+      ${avatar(it.org || it.source)}
+      <div class="card-body">
         <h3><a href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
+        <div class="facts">${facts}</div>
+      </div>
+      <div class="card-side">
         <span class="age ${age < 6 * H ? "fresh" : ""}" title="Posted ${esc(new Date(it.posted_at).toLocaleString())}">${ago(it.posted_at)}</span>
+        <span class="apply" aria-hidden="true">Apply now</span>
       </div>
-      ${it.org ? `<div class="org">${esc(it.org)}</div>` : ""}
-      <div class="meta">
-        ${pills}
-        ${it.starts_at ? `<span class="when">🗓 ${esc(when(it.starts_at))}</span>` : ""}
-        ${place ? `<span>${place}</span>` : ""}
-        ${it.salary ? `<span>💰 ${esc(it.salary)}</span>` : ""}
-        <span>via ${esc(it.source)}</span>
-        ${tags}
-      </div>
+      <div class="card-foot">${pills}<span class="source">via ${esc(it.source)}</span></div>
     </li>`;
 }
 
@@ -172,54 +168,57 @@ function options(values, counts, selected) {
 }
 
 function renderControls() {
-  const jobs = state.kind !== "event";
-  els.workModes.innerHTML = chips(WORK_MODES[state.kind], countBy(filtered(state.kind, "workMode"), "work_mode"), state.workMode, "mode");
+  els.workModes.innerHTML = chips(WORK_MODES, countBy(filtered(state.tab, "workMode"), "work_mode"), state.workMode, "mode");
 
   // Kenya tab: in Kenya vs remote and open to Kenya.
-  els.kenyaRow.hidden = state.kind !== "kenya";
-  if (state.kind === "kenya") {
+  els.kenyaRow.hidden = state.tab !== "kenya";
+  if (state.tab === "kenya") {
     const byScope = countBy(filtered("kenya", "kenyaScope"), "kenya");
     const counts = Object.fromEntries(Object.entries(KENYA_SCOPES).map(([label, v]) => [label, byScope[v] || 0]));
     els.kenyaScopes.innerHTML = chips(Object.keys(KENYA_SCOPES), counts, state.kenyaScope, "scope");
   }
 
-  els.levels.hidden = !jobs;
-  els.jobType.hidden = !jobs;
-  if (jobs) {
-    els.levels.innerHTML = chips(LEVELS, countBy(filtered(state.kind, "level"), "level"), state.level, "level");
-    els.jobType.innerHTML = `<option value="">All job types</option>` +
-      options(JOB_TYPES, countBy(filtered(state.kind, "jobType"), "job_type"), state.jobType);
-  }
+  els.levels.innerHTML = chips(LEVELS, countBy(filtered(state.tab, "level"), "level"), state.level, "level");
+  els.jobType.innerHTML = `<option value="">All job types</option>` +
+    options(JOB_TYPES, countBy(filtered(state.tab, "jobType"), "job_type"), state.jobType);
 
-  els.category.innerHTML = `<option value="">${jobs ? "All fields" : "All event types"}</option>` +
-    options(jobs ? JOB_FIELDS : EVENT_TYPES, countBy(filtered(state.kind, "category"), "category"), state.category);
+  // Fields as chips, with "All fields" first.
+  const all = filtered(state.tab, "category");
+  els.fields.innerHTML =
+    `<button class="chip" data-field="" aria-pressed="${!state.category}">All fields <span class="n">${all.length}</span></button>` +
+    chips(JOB_FIELDS, countBy(all, "category"), state.category, "field");
+
+  // How many of the filters tucked under "More filters" are on.
+  const active = [state.workMode, state.level, state.jobType, state.source,
+                  state.tab === "kenya" && state.kenyaScope].filter(Boolean).length;
+  $("#activeCount").textContent = active ? active : "";
 }
 
 function render() {
-  $("#nJob").textContent = filtered("job").length;
-  $("#nEvent").textContent = filtered("event").length;
+  $("#nJob").textContent = filtered("jobs").length;
   $("#nKenya").textContent = filtered("kenya").length;
   renderControls();
 
   const items = filtered();
   const label = { 24: "Posted in the last 24 hours", 48: "Posted 2 days ago", 72: "Posted 3 days ago" }[state.hours];
-  const where = state.kind !== "kenya" ? ""
+  const where = state.tab !== "kenya" ? ""
     : state.kenyaScope ? ` · ${esc(state.kenyaScope[0].toLowerCase() + state.kenyaScope.slice(1))}` : " · in Kenya or remote, open to Kenya";
+  const noun = items.length === 1 ? "job" : "jobs";
+
+  $("#heroTitle").textContent = state.tab === "kenya" ? "Tech jobs in Kenya" : "Fresh tech jobs";
+  $("#heroSub").innerHTML = state.items.length
+    ? `Choose from <strong>${items.length.toLocaleString()} ${noun}</strong> ${label.toLowerCase()}${state.tab === "kenya" ? ", in Kenya or remote and open to Kenya" : ""}`
+    : "Only what was posted in the last 48 hours (3 days for Kenya)";
+
   const n = state.shown;
-  let html = items.length
-    ? `<h2 class="group-title">${label}${where} <span class="n">${items.length}</span></h2>
+  const html = items.length
+    ? `<div class="list-head"><h2>${items.length.toLocaleString()} ${noun} found</h2><span class="when-label">${label}${where}</span></div>
        <ol class="results">${items.slice(0, n).map(card).join("")}</ol>
        ${items.length > n ? `<button class="btn more" data-more>Show ${Math.min(100, items.length - n)} more</button>` : ""}`
-    : `<p class="empty">${state.items.length
+    : `<div class="list-head"><h2>0 jobs found</h2></div>
+       <p class="empty">${state.items.length
       ? `Nothing ${label.toLowerCase()}${where} matches your filters.`
       : "Collecting listings… the first scrape takes about a minute."}</p>`;
-
-  if (state.kind === "kenya") {
-    const events = kenyaEvents();
-    html += `<h2 class="group-title">Events in Kenya <span class="n">${events.length}</span></h2>` + (events.length
-      ? `<ol class="results">${events.map(card).join("")}</ol>`
-      : `<p class="section-note">No tech events in Kenya ${label.toLowerCase()}.</p>`);
-  }
   els.results.innerHTML = html;
 }
 
@@ -231,7 +230,7 @@ els.results.addEventListener("click", (e) => {
 
 function fillSources() {
   const current = els.source.value;
-  const names = [...new Set(state.items.filter((i) => onTab(i, state.kind)).map((i) => i.source))].sort();
+  const names = [...new Set(state.items.filter((i) => onTab(i, state.tab)).map((i) => i.source))].sort();
   els.source.innerHTML = `<option value="">All sources</option>` +
     names.map((n) => `<option ${n === current ? "selected" : ""}>${esc(n)}</option>`).join("");
   state.source = els.source.value;
@@ -298,23 +297,23 @@ const resetPaging = () => { state.shown = 100; };
 
 // "3 days" is on the Kenya tab only; leaving it falls back to "2 days".
 function syncWindowTabs() {
-  $("#threeDays").hidden = state.kind !== "kenya";
-  if (state.kind !== "kenya" && state.hours === 72) state.hours = 48;
+  $("#threeDays").hidden = state.tab !== "kenya";
+  if (state.tab !== "kenya" && state.hours === 72) state.hours = 48;
   selectTab($("#hoursTabs"), "hours", state.hours);
 }
 
-bindSegmented($("#kindTabs"), "kind", (v) => {
-  state.kind = v;
-  store.set("kind", v);
+bindSegmented($("#tabs"), "tab", (v) => {
+  state.tab = v;
+  store.set("tab", v);
   syncWindowTabs();
-  // Fields, event types, work modes and sources differ between the tabs.
+  // Fields, work modes and sources differ between the tabs.
   state.category = "";
   state.workMode = "";
   els.source.value = "";
   fillSources();
   resetPaging(); render();
 });
-selectTab($("#kindTabs"), "kind", state.kind);
+selectTab($("#tabs"), "tab", state.tab);
 
 bindSegmented($("#hoursTabs"), "hours", (v) => { state.hours = +v; store.set("window", state.hours); resetPaging(); render(); window.scrollTo(0, 0); });
 syncWindowTabs();
@@ -333,7 +332,7 @@ bindChips(els.workModes, "mode", "workMode", false);
 bindChips(els.kenyaScopes, "scope", "kenyaScope", true);
 
 els.source.addEventListener("change", () => { state.source = els.source.value; resetPaging(); render(); });
-els.category.addEventListener("change", () => { state.category = els.category.value; resetPaging(); render(); });
+bindChips(els.fields, "field", "category", false);
 els.jobType.addEventListener("change", () => { state.jobType = els.jobType.value; store.set("jobType", state.jobType); resetPaging(); render(); });
 let t;
 els.search.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { state.query = els.search.value; resetPaging(); render(); }, 150); });

@@ -1,6 +1,5 @@
 from .companies import company_boards
 from .earlycareer import early_career
-from .events import dev_events
 from .jobs import arbeitnow, hn_who_is_hiring, himalayas, jobicy, wwr, yc_jobs
 from .kenya_boards import (brightermonday, corporate_staffing, jobrapido, jobwebkenya, myjobmag,
                            ngo_jobs_africa, opportunities_for_africans, pigiame, summit_recruitment)
@@ -30,7 +29,6 @@ BUILTIN = {
     "jobrapido": jobrapido,
     "ngo_jobs_africa": ngo_jobs_africa,
     "opportunities_for_africans": opportunities_for_africans,
-    "dev_events": dev_events,
 }
 
 # Scrapers that take a section of sources.yaml as their argument.
@@ -40,7 +38,7 @@ CONFIG_SECTIONS = {company_boards: "companies"}
 # other built-in source (one that has since been removed) are deleted on startup.
 SOURCE_NAMES = {
     "Company boards", "Intern & new-grad lists", "YC Startups", "HN Who is hiring",
-    "Himalayas", "Jobicy", "We Work Remotely", "Arbeitnow", "dev.events",
+    "Himalayas", "Jobicy", "We Work Remotely", "Arbeitnow",
     "Remote OK", "Remotive", "Working Nomads", "NoDesk", "DailyRemote",
     "MyJobMag", "BrighterMonday", "Jobweb Kenya", "Corporate Staffing", "Summit Recruitment",
     "PigiaMe", "Jobrapido", "NGO Jobs in Africa", "Opportunities For Africans",

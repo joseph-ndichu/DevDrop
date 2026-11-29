@@ -22,12 +22,12 @@ def in_kenya(text: str) -> bool:
 
 
 def kenya_scope(location: str, work_mode: str, remote_from: str = "") -> str:
-    """'in'      the job or event is in Kenya (on-site, hybrid, or remote from Kenya)
+    """'in'      the job is in Kenya (on-site, hybrid, or remote from Kenya)
     'remote'  remote and open to people in Kenya (worldwide, EMEA, Africa)
     ''        neither"""
     if in_kenya(location):
         return "in"
-    if work_mode in ("Remote", "Online") and (not remote_from or remote_from == "Worldwide"
-                                              or _OPEN_TO_KENYA.search(location or "")):
+    if work_mode == "Remote" and (not remote_from or remote_from == "Worldwide"
+                                   or _OPEN_TO_KENYA.search(location or "")):
         return "remote"
     return ""

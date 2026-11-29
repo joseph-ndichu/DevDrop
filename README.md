@@ -1,9 +1,9 @@
 # DevDrop
 
-Fresh tech jobs and events for engineers, posted in the last 48 hours
+Fresh tech jobs for engineers, posted in the last 48 hours
 (3 days for jobs in Kenya).
 
-A local web app that scrapes tech jobs and tech events with
+A local web app that scrapes tech jobs with
 [Scrapling](https://github.com/D4Vinci/Scrapling) and shows **only listings posted
 in the last 24 or 48 hours**, or the last 3 days on the Kenya tab. A listing
 with no posting date, or an older one, is dropped.
@@ -34,14 +34,10 @@ All fetching goes through Scrapling (`app/scrapers/`). Configure them in `source
 | DailyRemote | jobs | Listing pages, scraped with Scrapling |
 | Kenya: Jobweb Kenya, Summit Recruitment & Search, NGO Jobs in Africa, Opportunities For Africans | jobs | WordPress RSS feeds |
 | Kenya: MyJobMag, BrighterMonday, Corporate Staffing Services, PigiaMe, Jobrapido | jobs | Listing pages, scraped with Scrapling |
-| dev.events | events | RSS (the posting date is when the event was added) |
 
 **Company boards** are where most tech jobs originate (LinkedIn and others
 re-list them later). Edit the `companies:` list in `sources.yaml` to follow the
 companies you care about.
-
-Event platforms such as Luma, Meetup, Devpost, Devfolio and GDG aren't used:
-they publish when an event happens, but not when it was posted.
 
 ## Rules
 
@@ -52,14 +48,12 @@ they publish when an event happens, but not when it was posted.
 - **Tech only**: sources that mix roles are filtered by title (`app/tech.py`).
 - **Categories** (`app/classify.py`): each job gets a level (Internship, Junior,
   Mid, Senior, Lead / Staff, Manager), a field (Frontend, Backend, Full-stack,
-  Mobile, Data & AI, DevOps & Cloud, Security, QA & Testing, Design & Product,
-  Software Engineering) and a type (Full-time, Part-time, Contract), mostly from
-  the title, falling back to the source's own labels. Events get a type:
-  Conference, Hackathon, Workshop, Meetup or Webinar.
+  Mobile, Data & AI, DevOps & Cloud, IT & Support, Security, QA & Testing,
+  Design & Product, Software Engineering, Other tech) and a type (Full-time,
+  Part-time, Contract), mostly from the title, falling back to the source's own
+  labels.
 - **Kenya tab** (`app/kenya.py`): jobs located in Kenya (from the location:
   "Kenya", Nairobi and other towns, or the KE code), plus remote jobs open to
-  Kenya (worldwide, EMEA or Africa). Events in Kenya are shown below the jobs.
+  Kenya (worldwide, EMEA or Africa).
 - **Refresh**: sources are re-scraped every `refresh_hours` (default 2), or on
   demand with the Refresh button.
-# DevDrop
-# DevDrop

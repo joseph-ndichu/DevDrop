@@ -4,51 +4,69 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DevDrop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <div class="brand">
+      <a class="brand" href="/">
         <span class="logo" aria-hidden="true">&lt;/&gt;</span>
-        <div>
-          <h1>DevDrop</h1>
-          <p class="sub">Only what was posted in the last 48 hours (3 days for Kenya)</p>
-        </div>
-      </div>
+        <span class="brand-name">DevDrop</span>
+      </a>
       <button id="refreshBtn" class="btn" type="button">Refresh</button>
     </div>
   </header>
 
-  <section class="filters">
-    <div class="wrap filters-inner">
-      <div class="segmented" id="kindTabs" role="tablist" aria-label="Type">
-        <button role="tab" data-kind="job" aria-selected="true">Jobs <span class="n" id="nJob"></span></button>
-        <button role="tab" data-kind="event">Events <span class="n" id="nEvent"></span></button>
-        <button role="tab" data-kind="kenya" title="Jobs in Kenya, or remote and open to Kenya">Kenya <span class="n" id="nKenya"></span></button>
-      </div>
+  <main class="wrap">
+    <section class="hero">
+      <h1 id="heroTitle">Fresh tech jobs</h1>
+      <p class="hero-sub" id="heroSub">Only what was posted in the last 48 hours (3 days for Kenya)</p>
+    </section>
+
+    <div class="tabs" id="tabs" role="tablist" aria-label="Jobs">
+      <button role="tab" data-tab="jobs" aria-selected="true">Jobs <span class="n" id="nJob"></span></button>
+      <button role="tab" data-tab="kenya" title="Jobs in Kenya, or remote and open to Kenya">Kenya <span class="n" id="nKenya"></span></button>
+    </div>
+
+    <div class="chips fields" id="fieldChips" role="group" aria-label="Field"></div>
+
+    <div class="toolbar">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search: python, react, Nairobi…" aria-label="Search">
+      </label>
       <div class="segmented" id="hoursTabs" aria-label="Posted within">
         <button data-hours="24" aria-selected="true">Last 24 h</button>
         <button data-hours="48">2 days</button>
         <button data-hours="72" id="threeDays" hidden title="Kenya only: posted 2–3 days ago">3 days</button>
       </div>
-      <div class="chips" id="workModeChips" role="group" aria-label="Work mode"></div>
-      <input id="search" type="search" placeholder="Search: python, react, Nairobi…" aria-label="Search">
     </div>
-    <div class="wrap filters-inner second" id="kenyaRow" hidden>
-      <div class="chips" id="kenyaChips" role="group" aria-label="In Kenya or remote"></div>
-    </div>
-    <div class="wrap filters-inner second">
-      <div class="chips" id="levelChips" role="group" aria-label="Level"></div>
-      <div class="selects">
-        <select id="categoryFilter" aria-label="Field"></select>
-        <select id="typeFilter" aria-label="Job type"></select>
-        <select id="sourceFilter" aria-label="Source"><option value="">All sources</option></select>
-      </div>
-    </div>
-  </section>
 
-  <main class="wrap">
+    <details class="more-filters" id="moreFilters">
+      <summary>More filters <span class="active-count" id="activeCount"></span></summary>
+      <div class="filter-grid">
+        <div class="filter-group" id="kenyaRow" hidden>
+          <span class="filter-label">Kenya</span>
+          <div class="chips" id="kenyaChips" role="group" aria-label="In Kenya or remote"></div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Work mode</span>
+          <div class="chips" id="workModeChips" role="group" aria-label="Work mode"></div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Level</span>
+          <div class="chips" id="levelChips" role="group" aria-label="Level"></div>
+        </div>
+        <div class="filter-group selects">
+          <select id="typeFilter" aria-label="Job type"></select>
+          <select id="sourceFilter" aria-label="Source"><option value="">All sources</option></select>
+        </div>
+      </div>
+    </details>
+
     <div id="statusLine" class="status-line" role="status"></div>
     <div id="results"></div>
   </main>
@@ -69,7 +87,6 @@
       <a href="https://summitrecruitment-search.com">Summit Recruitment</a>, <a href="https://www.pigiame.co.ke/jobs">PigiaMe</a>,
       <a href="https://ke.jobrapido.com">Jobrapido</a>, <a href="https://ngojobsinafrica.com">NGO Jobs in Africa</a>,
       <a href="https://www.opportunitiesforafricans.com">Opportunities For Africans</a>.
-      Events from <a href="https://dev.events">dev.events</a>.
     </div>
   </footer>
 

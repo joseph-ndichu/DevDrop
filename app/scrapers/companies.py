@@ -44,7 +44,7 @@ def greenhouse(slug: str, name: str) -> list[Item]:
         meta = {m.get("name", "").lower(): m.get("value") for m in j.get("metadata") or []}
         mode = _mode(meta.get("workplace type") or meta.get("location type") or meta.get("remote"))
         items.append(Item(
-            id=f"greenhouse:{slug}:{j['id']}", kind="job", source="Company boards",
+            id=f"greenhouse:{slug}:{j['id']}", source="Company boards",
             title=j["title"].strip(), org=j.get("company_name") or name, url=j["absolute_url"],
             location=(j.get("location") or {}).get("name", ""),
             posted_at=parse_date(j.get("first_published")), mode_hint=mode,
@@ -58,7 +58,7 @@ def lever(slug: str, name: str) -> list[Item]:
     for j in data if isinstance(data, list) else []:
         cats = j.get("categories") or {}
         items.append(Item(
-            id=f"lever:{slug}:{j['id']}", kind="job", source="Company boards",
+            id=f"lever:{slug}:{j['id']}", source="Company boards",
             title=j["text"].strip(), org=name, url=j["hostedUrl"],
             location=cats.get("location") or ", ".join(cats.get("allLocations") or []),
             posted_at=parse_date(j.get("createdAt")),
@@ -76,7 +76,7 @@ def ashby(slug: str, name: str) -> list[Item]:
             continue
         mode = _mode(j.get("workplaceType")) or ("Remote" if j.get("isRemote") else "")
         items.append(Item(
-            id=f"ashby:{slug}:{j['id']}", kind="job", source="Company boards",
+            id=f"ashby:{slug}:{j['id']}", source="Company boards",
             title=j["title"].strip(), org=name, url=j.get("jobUrl") or j.get("applyUrl") or "",
             location=j.get("location") or "", posted_at=parse_date(j.get("publishedAt")),
             tags=[t for t in [j.get("department")] if t],
@@ -94,7 +94,7 @@ def workable(slug: str, name: str) -> list[Item]:
         # posted, so the 48-hour check can only err on the side of dropping it.
         loc = ", ".join(p for p in [j.get("city"), j.get("country")] if p)
         items.append(Item(
-            id=f"workable:{slug}:{j['shortcode']}", kind="job", source="Company boards",
+            id=f"workable:{slug}:{j['shortcode']}", source="Company boards",
             title=j["title"].strip(), org=name, url=j.get("url") or j.get("shortlink") or "",
             location=loc, posted_at=parse_date(j.get("published_on") or j.get("created_at")),
             tags=[t for t in [j.get("department")] if t],
@@ -110,7 +110,7 @@ def breezy(slug: str, name: str) -> list[Item]:
     for j in data if isinstance(data, list) else []:
         loc = j.get("location") or {}
         items.append(Item(
-            id=f"breezy:{slug}:{j['id']}", kind="job", source="Company boards",
+            id=f"breezy:{slug}:{j['id']}", source="Company boards",
             title=j["name"].strip(), org=name, url=j["url"],
             location=", ".join(p for p in [loc.get("city"), (loc.get("country") or {}).get("name")] if p) or loc.get("name", ""),
             posted_at=parse_date(j.get("published_date")),

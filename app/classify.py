@@ -105,17 +105,6 @@ _TYPE_RULES = [
     ("Full-time", r"\b(full[\s-]?time|vollzeit|permanent|cdi)\b"),
 ]
 
-EVENT_TYPES = ["Hackathon", "Conference", "Workshop", "Meetup", "Webinar", "Other"]
-
-_EVENT_RULES = [
-    ("Hackathon", r"hack(athon|day|fest)|game jam|\bjam\b|challenge|competition"),
-    ("Workshop", r"workshop|masterclass|bootcamp|training|course|hands-on"),
-    ("Webinar", r"webinar|livestream|online session"),
-    ("Meetup", r"meetup|meet-up|user group|community day|\bdevfest\b|\bgdg\b"),
-    ("Conference", r"conference|summit|\bconf\b|symposium|forum|expo|congress|days?\b|week\b|festival|\d{4}"),
-]
-
-
 _REMOTE = re.compile(
     r"\bremote\b|\bremotely\b|work from home|\bwfh\b|home[\s-]?office|télétravail|teletrabajo|"
     r"fully distributed|anywhere in the world|\bworldwide\b|\bwork from anywhere\b", re.I)
@@ -128,14 +117,12 @@ _FULLY_REMOTE = re.compile(r"\b(fully|100%|full)[\s-]remote\b|\bremote[\s-]first
 
 
 def work_mode(item: Item) -> str:
-    """Remote / Hybrid / On-site for jobs, Online / In person for events, or "" if unknown.
+    """Remote / Hybrid / On-site, or "" if unknown.
 
-    `item.remote` arrives as the source's own claim (True for remote-only job boards
-    and online events); the title and location can override it.
+    `item.remote` arrives as the source's own claim (True for remote-only job
+    boards); the title and location can override it.
     """
     text = f"{item.title} | {item.location}"
-    if item.kind == "event":
-        return "Online" if item.remote or re.search(r"\b(online|virtual|webinar)\b", text, re.I) else "In person"
     if item.mode_hint in ("Remote", "Hybrid", "On-site"):
         return item.mode_hint  # the employer's own setting (company job boards) beats guessing
     if _NOT_REMOTE.search(text):
@@ -162,8 +149,6 @@ def set_kenya(item: Item) -> None:
     """Fills in item.kenya (see app.kenya)."""
     remote_from = remote_label(item) if item.work_mode == "Remote" else ""
     item.kenya = kenya_scope(item.location, item.work_mode, remote_from)
-    if item.kind == "event" and item.kenya == "remote":
-        item.kenya = ""  # online events are open to everyone, not Kenyan events
 
 
 def _first(rules, text: str, default: str) -> str:
@@ -177,12 +162,8 @@ def classify(item: Item) -> None:
     """Fills in item.level, item.category, item.job_type, item.work_mode and item.remote."""
     title = item.title
     item.work_mode = work_mode(item)
-    item.remote = item.work_mode in ("Remote", "Online")
+    item.remote = item.work_mode == "Remote"
     set_kenya(item)
-    if item.kind == "event":
-        item.category = _first(_EVENT_RULES, " ".join([title, *item.tags]), "Other")
-        item.level = item.job_type = ""
-        return
 
     level = _first(_LEVEL_RULES, title, "")
     if not level and item.level_hint:

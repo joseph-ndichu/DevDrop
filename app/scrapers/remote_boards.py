@@ -43,7 +43,7 @@ def remoteok() -> list[Item]:
         if not is_tech(j["position"], *tags):
             continue
         items.append(Item(
-            id=f"remoteok:{j['id']}", kind="job", source="Remote OK",
+            id=f"remoteok:{j['id']}", source="Remote OK",
             title=_text(j["position"]), org=_text(j.get("company")), url=j.get("url") or "",
             location=_text(j.get("location")) or "Worldwide", remote=True,
             posted_at=parse_date(j.get("epoch") or j.get("date")),
@@ -61,7 +61,7 @@ def remotive() -> list[Item]:
         # Times are UTC without a zone.
         posted = j.get("publication_date") or ""
         items.append(Item(
-            id=f"remotive:{j['id']}", kind="job", source="Remotive",
+            id=f"remotive:{j['id']}", source="Remotive",
             title=_text(j["title"]), org=_text(j.get("company_name")), url=j["url"],
             location=_text(j.get("candidate_required_location")) or "Worldwide", remote=True,
             posted_at=parse_date(posted + ("" if re.search(r"[Z+]|-\d\d:\d\d$", posted) else "+00:00")) if posted else None,
@@ -80,7 +80,7 @@ def working_nomads() -> list[Item]:
         if not is_tech(j["title"], *tags):
             continue
         items.append(Item(
-            id=f"workingnomads:{j['url'].rstrip('/').rsplit('/', 1)[-1]}", kind="job",
+            id=f"workingnomads:{j['url'].rstrip('/').rsplit('/', 1)[-1]}",
             source="Working Nomads", title=_text(j["title"]), org=_text(j.get("company_name")),
             url=j["url"], location=_text(j.get("location")) or "Worldwide", remote=True,
             posted_at=parse_date(j.get("pub_date")), tags=tags[:3],
@@ -98,7 +98,7 @@ def nodesk() -> list[Item]:
             continue
         place = re.search(r"\(([^)]*)\)\s*$|\s-\s([A-Z][A-Za-z /]+)$", role)  # "... - Colombia/Remote"
         items.append(Item(
-            id=f"nodesk:{d['link'].rstrip('/').rsplit('/', 1)[-1]}", kind="job", source="NoDesk",
+            id=f"nodesk:{d['link'].rstrip('/').rsplit('/', 1)[-1]}", source="NoDesk",
             title=role, org=org, url=d["link"],
             location=(place[1] or place[2]).strip() if place else "Remote", remote=True,
             posted_at=parse_date(d.get("pubdate")),
@@ -143,7 +143,7 @@ def dailyremote() -> list[Item]:
             href = link[0].attrib.get("href", "")
             job_id = card.attrib.get("data-id") or href.rsplit("-", 1)[-1]
             items.setdefault(job_id, Item(
-                id=f"dailyremote:{job_id}", kind="job", source="DailyRemote", title=title, org=org,
+                id=f"dailyremote:{job_id}", source="DailyRemote", title=title, org=org,
                 url=href if href.startswith("http") else "https://dailyremote.com" + href,
                 location=place if not re.search(r"\d+K|\$|yrs exp", place) else "Worldwide",
                 remote=True, posted_at=_age(parts[age_at]), salary=salary,

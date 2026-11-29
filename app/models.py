@@ -4,32 +4,30 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
-WINDOW_HOURS = 48   # jobs and events older than this are dropped...
+WINDOW_HOURS = 48   # jobs older than this are dropped...
 MAX_AGE_HOURS = 72  # ...except Kenya listings, kept for 3 days. Nothing older is kept.
 
 
 @dataclass
 class Item:
-    """One job or event, normalised across all sources."""
+    """One job, normalised across all sources."""
 
     id: str                      # "<source>:<native id>"
-    kind: str                    # "job" | "event"
     source: str
     title: str
     url: str
     posted_at: str | None        # ISO UTC, when the source says it was posted
     org: str = ""
     location: str = ""
-    remote: bool = False  # from the source: "this source says it's remote/online";
+    remote: bool = False  # from the source: "this source says it's remote";
                           # app.classify then settles it from the title and location too
-    starts_at: str | None = None  # ISO UTC, events only
     salary: str = ""
     tags: list[str] = field(default_factory=list)
     # Set by app.classify from the title and the hints below.
-    level: str = ""       # jobs: Internship, Junior, Mid, Senior, Lead / Staff, Manager, Unspecified
-    category: str = ""    # jobs: Frontend, Backend, Data & AI, ...; events: Conference, Hackathon, ...
-    job_type: str = ""    # jobs: Full-time, Part-time, Contract, Unspecified
-    work_mode: str = ""   # jobs: Remote, Hybrid, On-site (or "" if unknown); events: Online, In person
+    level: str = ""       # Internship, Junior, Mid, Senior, Lead / Staff, Manager, Unspecified
+    category: str = ""    # field: Frontend, Backend, Data & AI, ...
+    job_type: str = ""    # Full-time, Part-time, Contract, Unspecified
+    work_mode: str = ""   # Remote, Hybrid, On-site (or "" if unknown)
     kenya: str = ""       # "in" (located in Kenya), "remote" (remote, open to Kenya) or ""
     level_hint: str = ""  # the source's own seniority label, if it has one
     type_hint: str = ""   # the source's own employment-type label

@@ -39,7 +39,7 @@ def early_career() -> list[Item]:
             locations = j.get("locations") or []
             sponsorship = j.get("sponsorship") or ""
             item = Item(
-                id=f"early:{j.get('id') or j.get('url')}", kind="job", source="Intern & new-grad lists",
+                id=f"early:{j.get('id') or j.get('url')}", source="Intern & new-grad lists",
                 title=title, org=j.get("company_name") or "", url=j.get("url") or "",
                 location=" / ".join(locations[:3]) + (f" +{len(locations) - 3} more" if len(locations) > 3 else ""),
                 posted_at=parse_date(j.get("date_posted")),
